@@ -452,7 +452,7 @@ class TestSymphonyRoomMapperAsync:
     def mock_stream_service(self):
         """Create a mock stream service."""
         service = MagicMock()
-        service.search_rooms = AsyncMock()
+        service.search_all_rooms = AsyncMock()
         service.get_room_info = AsyncMock()
         return service
 
@@ -497,9 +497,10 @@ class TestSymphonyRoomMapperAsync:
         mock_room.room_system_info = MagicMock()
         mock_room.room_system_info.id = "service_stream_789"
 
-        mock_results = MagicMock()
-        mock_results.rooms = [mock_room]
-        mock_stream_service.search_rooms.return_value = mock_results
+        async def rooms():
+            yield mock_room
+
+        mock_stream_service.search_all_rooms.return_value = rooms()
 
         mapper = SymphonyRoomMapper(stream_service=mock_stream_service)
         result = await mapper.get_room_id_async("Service Room")
@@ -555,7 +556,7 @@ class TestSymphonyRoomMapperAsync:
     @pytest.mark.asyncio
     async def test_get_room_id_async_exception_handling(self, mock_stream_service):
         """Test exception handling in async room ID lookup."""
-        mock_stream_service.search_rooms.side_effect = Exception("API Error")
+        mock_stream_service.search_all_rooms.side_effect = Exception("API Error")
 
         mapper = SymphonyRoomMapper(stream_service=mock_stream_service)
         result = await mapper.get_room_id_async("Error Room")
